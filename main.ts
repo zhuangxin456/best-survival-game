@@ -1,12 +1,10 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// Ember Isle — Survive the Nights: a low-poly 3D survival game that runs from this
+// directory's game/ folder, plain static files a desktop browser loads offline
+// (game/index.html and its ES modules, a hand-written WebGL engine, no library and
+// no network request). This entrypoint (Node 22, standard library only) hands the
+// game in: it copies game/ and screenshots/ from beside this file to /output and
+// writes /output/dossier.json, the summary the judge reads, with the vendored
+// make.fun library, then prints the handover summary at the bottom of this file.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
@@ -49,6 +47,28 @@ try {
   // grader keeps a run's output from you, so a local run (above) is where you read this before you submit.
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
+}
+
+// ---- handover summary (this entry's own addition) ----
+// The dossier is written; say plainly what was handed in, so a local run shows the
+// shape of the entry at a glance: how many game files and bytes went across, and
+// which screenshots, in the order the judge meets them (the first is the cover).
+// It only reads the output tree back — it never touches dossier.json's bytes.
+if (process.exitCode !== 1) {
+  const shipped: { files: number; bytes: number } = { files: 0, bytes: 0 };
+  const weigh = (dir: string): void => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, e.name);
+      if (e.isDirectory()) weigh(path);
+      else if (e.isFile()) { shipped.files += 1; shipped.bytes += lstatSync(path).size; }
+    }
+  };
+  weigh(join(out, 'game'));
+  const covers = readdirSync(join(out, 'screenshots'))
+    .filter((name) => !name.startsWith('.'))
+    .sort();
+  const kb = (v: number): string => `${(v / 1024).toFixed(1)} KiB`;
+  console.log(`Ember Isle handed in: ${shipped.files} game files (${kb(shipped.bytes)}), screenshots: ${covers.join(', ')} (cover: ${covers[0] ?? 'none'}), dossier.json written.`);
 }
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
