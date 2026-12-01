@@ -63,6 +63,38 @@ export function stageShot(name, world) {
       world.say('Night 1 — the wolves circle, but they will not cross the firelight.', 999);
       return { screen: 'play', camYaw: 2.5, camPitch: 0.46, best: 0 };
     }
+    case 'ruins': {
+      world.time = 0.16; // clear morning: the stonework reads in full daylight
+      const r = world.ruins;
+      world.ruins.opened = true;
+      world.stats.ruins = 1;
+      world.relic = true; // the Sun Sigil rides at his shoulder, a small gold orb
+      // The plaza's entry steps face local +z; the ruins sit rotated 0.7 in the world,
+      // so the approach side is the centre plus that rotated direction.
+      const ax = Math.sin(0.7);
+      const az = Math.cos(0.7);
+      // Stand well outside the plaza (its rim is ~8 out) and a step off the entry
+      // axis, so the sightline runs steps -> arch -> plaza -> chest -> tower with
+      // him in the foreground, not standing in the archway itself.
+      p.x = r.x + ax * 14 - az * 3;
+      p.z = r.z + az * 14 + ax * 3;
+      p.heading = Math.atan2(r.x - p.x, r.z - p.z);
+      // Camera behind him (yaw near his heading, as in the night shot): his back
+      // in the foreground, the ruins ahead of him in the frame.
+      const camYaw = p.heading + 0.3;
+      const camX = p.x - Math.sin(camYaw) * 12;
+      const camZ = p.z - Math.cos(camYaw) * 12;
+      for (const t of world.trees) {
+        if (Math.hypot(t.x - p.x, t.z - p.z) < 9 || Math.hypot(t.x - camX, t.z - camZ) < 6 || Math.hypot(t.x - r.x, t.z - r.z) < 10) t.gone = true;
+      }
+      for (const rock of world.rocks) {
+        if (Math.hypot(rock.x - camX, rock.z - camZ) < 5.5) rock.gone = true;
+      }
+      world.inv = { wood: 5, stone: 4, berries: 2, fiber: 6, meat: 1, cooked: 1, bandages: 2, fish: 0, cookedFish: 1 };
+      world.tools.axe = true;
+      world.say('The ancient ruins — the chest of the old survivors held the Sun Sigil.', 999);
+      return { screen: 'play', camYaw, camPitch: 0.4, dist: 12, best: 0 };
+    }
     case 'first': {
       world.time = 0.8;
       stockCamp(world);
